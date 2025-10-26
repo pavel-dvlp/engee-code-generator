@@ -2,8 +2,10 @@ CC=g++
 CFLAGS=-c -Wall
 LDFLAGS=-lzip -ljson-c
 BUILD_DIR = build
-SOURCES := $(shell find . -wholename "./src/*.cpp")
+SOURCES := $(shell find ./src -wholename "./src/*.cpp")
+SOURCE_DIRS := $(shell find ./src -type d)
 OBJECTS := $(patsubst ./src/%.cpp,./$(BUILD_DIR)/%.o,$(SOURCES))
+OBJECT_DIRS := $(patsubst ./src/%,./$(BUILD_DIR)/%,$(SOURCE_DIRS))
 
 ifdef RELEASE
 	CFLAGS += -O2
@@ -18,7 +20,7 @@ $(BUILD_DIR)/%.o : src/%.cpp $(BUILD_DIR)
 	$(CC) $(CFLAGS) $< -o $@
 
 $(BUILD_DIR):
-	mkdir -p $(BUILD_DIR)
+	mkdir -p $(BUILD_DIR) ${OBJECT_DIRS}
 
 clean:
 	rm -rf $(BUILD_DIR)
