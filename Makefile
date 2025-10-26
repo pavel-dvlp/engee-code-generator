@@ -1,6 +1,6 @@
 CC=g++
 CFLAGS=-c -Wall
-LDFLAGS=
+LDFLAGS=-lzip -ljson-c
 BUILD_DIR = build
 
 ifdef RELEASE
@@ -10,7 +10,7 @@ else
 endif
 
 build/dev-bin: $(BUILD_DIR)/main.o
-	$(CC) $(LDFLAGS) -o $@ $^
+	$(CC) -o $@ $^ $(LDFLAGS) 
 	
 $(BUILD_DIR)/%.o : src/%.cpp $(BUILD_DIR)
 	$(CC) $(CFLAGS) $< -o $@

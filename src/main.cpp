@@ -1,81 +1,86 @@
 #include <iostream>
-#include "../includes/zip_file.hpp"
-// #include <dlfcn.h>
+#include <zip.h>
+#include <json-c/json.h>
 
 using namespace std;
 
 int main(int argc, char *argv[]){
-    std::cout << argc << std::endl;
-
-if(argc <= 1)
-    {
-        std::cout << "usage: " << argv[0] << " filename" << std::endl;
-        return 0;
+    if (argc <= 1) {
+        std::cout << "provide file name" << std::endl;
+        return 1;
     }
-    
-    miniz_cpp::zip_file file(argv[1]);
-    file.printdir();
-    
-    // void* handle = dlopen("libzip.so", RTLD_LAZY);
-    // if (!handle) {
-    //     std::cerr << "Cannot open library: " << dlerror() << std::endl;
-    //     return 1;
-    // }
 
-    // // Reset errors
-    // dlerror();
-
-    // // Get a pointer to the function
-    // typedef void (*greet_func_t)();
-    // greet_func_t greet_func = (greet_func_t)dlsym(handle, "greet");
-
-    // const char* dlsym_error = dlerror();
-    // if (dlsym_error) {
-    //     std::cerr << "Cannot load symbol 'greet': " << dlsym_error << std::endl;
-    //     dlclose(handle);
-    //     return 1;
-    // }
-
-    // // Call the function
-    // greet_func();
-
-    // // Close the library
-    // dlclose(handle);
-
-
-    // const char* zipFileName = "archive.zip"; // Replace with your ZIP file name
-    // int err;
+    const char* zipFileName = argv[1]; // Replace with your ZIP file name
+    int err;
 
     // // Open the ZIP archive
-    // zip* archive = zip_open(zipFileName, 0, &err);
+    std::cout << "open zip file: " << zipFileName << std::endl;
+    zip* archive = zip_open(zipFileName, 0, &err);
 
-    // if (archive == NULL) {
-    //     char errstr[1024];
-    //     zip_error_to_str(errstr, sizeof(errstr), err, errno);
-    //     std::cerr << "Error opening ZIP archive: " << errstr << std::endl;
-    //     return 1;
-    // }
+    if (archive == NULL) {
+        char errstr[1024];
+        zip_error_to_str(errstr, sizeof(errstr), err, errno);
+        std::cerr << "Error opening ZIP archive: " << errstr << std::endl;
+        return 1;
+    }
 
-    // std::cout << "Successfully opened ZIP archive: " << zipFileName << std::endl;
-    // std::cout << "Files in archive:" << std::endl;
+    std::cout << "Successfully opened ZIP archive: " << zipFileName << std::endl;
+    std::cout << "Files in archive:" << std::endl;
 
-    // // Get the number of files in the archive
-    // zip_int64_t num_files = zip_get_num_entries(archive, 0);
+    const char* fileNameInZip = "root.json";
+    
+    int fileIndex = zip_name_locate(archive, fileNameInZip, 0);
+    if (fileIndex < 0) {
+        std::cerr << "File '" << fileNameInZip << "' not found in archive." << std::endl;
+        zip_close(archive);
+        return 1;
+    }
 
-    // // Iterate through each file and print its name
-    // for (zip_int64_t i = 0; i < num_files; ++i) {
-    //     const char* name = zip_get_name(archive, i, 0);
-    //     if (name != NULL) {
-    //         std::cout << "- " << name << std::endl;
-    //     }
-    // }
+    zip_stat_t sb;
+    if (zip_stat(archive, fileNameInZip, ZIP_FL_UNCHANGED | ZIP_FL_ENC_GUESS, &sb) == -1) {
+        std::cerr << "Error getting stat for file: " << fileNameInZip << std::endl;
+        zip_close(archive);
+        return 1;
+    }
 
-    // // Close the ZIP archive
-    // zip_close(archive);
+    if (sb.valid & ZIP_STAT_SIZE) { // Check if the size field is valid
+        std::cout << "Uncompressed size of " << fileNameInZip << ": " << sb.size << " bytes" << std::endl;
+    } else {
+        std::cout << "Uncompressed size not available for " << fileNameInZip << std::endl;
+    }
+
+    zip_file* fileInArchive = zip_fopen_index(archive, fileIndex, 0);
+    if (fileInArchive == NULL) {
+        std::cerr << "Error opening file '" << fileNameInZip << "' inside archive." << std::endl;
+        zip_close(archive);
+        return 1;
+    }
+
+    char* buffer = new char[sb.size + 1]; // A buffer to store read data
+    char* end = buffer + sb.size;
+    char* pos = buffer;
+    zip_int64_t bytesRead;
+    while ((bytesRead = zip_fread(fileInArchive, pos, end-pos)) > 0) {
+        // Process the data in 'buffer' (e.g., print it, store it)
+        // std::cout.write(buffer, bytesRead);
+        pos += bytesRead;
+    }
+
+    if (bytesRead < 0) {
+        std::cerr << "Error reading from file in archive." << std::endl;
+    }
+    // Close the ZIP archive
+    zip_close(archive);
+
+    std::cout << "readed " << pos - buffer << " bytes" << std::endl;
+
+    json_object *root = json_object_from_file("contact.json");
+
+    json_object_put(root);
+    std::cout << "json parsed " << std::endl;
 
 
-
-
-
+    
+    delete[] buffer;
     return 0;
 }
