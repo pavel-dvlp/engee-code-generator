@@ -5,10 +5,14 @@
 #include <utility>
 #include <iostream>
 
+class Block;
+
 struct InputPortInfo {
     std::string type;
-    int foreignBlockId;
+    Block* foreignBlock;
     int foreignPortId;
+
+    void print(std::ostream &os);
 };
 
 class Block {
@@ -19,7 +23,6 @@ protected:
     const char* type_;
     std::vector<InputPortInfo> inputs;
     void printStateVar(std::ostream &os) { os << "Block_" << id_ << "_" << type_ << "_state"; }
-    void printOutVar(std::ostream &os, int port) { os << "Block_" << id_ << "_" << type_ << "_out" << port; }
 public:
     Block(int id, const char* type) : 
         id_(id), 
@@ -27,7 +30,8 @@ public:
     int id() { return id_; };
     const char* type() { return type_; };
     void printInfo();
-    int addInput(const char* portType, int foreignBlockId, int foreignPortId);
+    int addInput(const char* portType, Block* foreignBlock, int foreignPortId);
+    void printOutVar(std::ostream &os, int port) { os << "Block_" << id_ << "_" << type_ << "_out" << port; }
     virtual int getOutputId(const char* portType) { return 0; }
     virtual void pushDeps(std::vector<std::pair<int, int>> &deps);
     virtual void check() {};
@@ -40,16 +44,26 @@ public:
     virtual void juliaEvoluteState(std::ostream &os);
 };
 
+class StatefullBlock: public Block {
+protected:
+    const char* julia_init_state_;
+public:
+    StatefullBlock(int id, const char* type, const char* julia_init_state);
+    virtual void pushDeps(std::vector<std::pair<int, int>> &deps) override;
+    virtual void juliaComputeOutputExpression(std::ostream &os, int port) override;
+    virtual void juliaInitState(std::ostream &os) override; 
+};
+
 class WorkspaceTo: public Block 
 {
 public:
     WorkspaceTo(int id);  
 };
 
-class WorkspaceFrom: public Block 
+struct WorkspaceFrom: public Block 
 {
-public:
-    WorkspaceFrom(int id);  
+    WorkspaceFrom(int id); 
+    virtual void juliaComputeOutputExpression(std::ostream &os, int port) override;
 };
 
 struct Clock: public Block 
@@ -82,13 +96,12 @@ public:
     virtual void pushDeps(std::vector<std::pair<int, int>> &deps) override {}
 };
 
-class Integrator2: public Block 
+class Integrator2: public StatefullBlock 
 {
 public:
-    Integrator2(int id);
-    void check() override;
+    Integrator2(int id, const char* state0);
     virtual int getOutputId(const char* portType) override;
-    virtual void pushDeps(std::vector<std::pair<int, int>> &deps) override {}
+    virtual void juliaEvoluteStateExpression(std::ostream &os) override;
 };
 
 class Trigonometry: public Block 
@@ -101,17 +114,18 @@ public:
 
 class Gain: public Block 
 {
+protected:
+    const char* julia_k_;
 public:
-    Gain(int id);
-    void check() override;
+    Gain(int id, const char* julia_k);
+    virtual void juliaComputeOutputExpression(std::ostream &os, int port) override;
 };
 
 class Sum: public Block 
 {
 public:
     Sum(int id);
-    void check() override;
-    
+    virtual void juliaComputeOutputExpression(std::ostream &os, int port) override;
 };
 
 class Product: public Block 

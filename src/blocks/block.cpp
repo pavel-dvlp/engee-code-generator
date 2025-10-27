@@ -5,18 +5,22 @@
 #include <cstring>
 #include <string>
 
+void InputPortInfo::print(std::ostream &os) {
+    this->foreignBlock->printOutVar(os, this->foreignPortId);
+}
+
 void Block::printInfo() {
     std::cout << std::setw(4) << this->id() << " " << this->type() << "( " ;
     
     for (const auto& input: this->inputs) {
-        std::cout << "[" << input.type << "] <-- " << input.foreignBlockId << "." << input.foreignPortId << ", ";
+        std::cout << "[" << input.type << "] <-- " << input.foreignBlock->id() << "." << input.foreignPortId << ", ";
     }
 
     std::cout <<  " )" << std::endl;
 }
 
-int Block::addInput(const char* portType, int foreignBlockId, int foreignPortId) {
-    this->inputs.push_back(InputPortInfo{std::string(portType), foreignBlockId, foreignPortId});
+int Block::addInput(const char* portType, Block* foreignBlock, int foreignPortId) {
+    this->inputs.push_back(InputPortInfo{std::string(portType), foreignBlock, foreignPortId});
     return this->inputs.size() - 1;
 }
 
@@ -42,9 +46,25 @@ void Block::juliaComputeOutput(std::ostream &os) {
 
 void Block::pushDeps(std::vector<std::pair<int, int>> &deps) {
     for (const auto& input: this->inputs) {
-        deps.emplace_back(this->id(), input.foreignBlockId);
+        deps.emplace_back(this->id(), input.foreignBlock->id());
     }
 };
+
+StatefullBlock::StatefullBlock(int id, const char* type, const char* julia_init_state)
+    :Block(id, type), julia_init_state_(julia_init_state) { has_state_ = true; };
+
+void StatefullBlock::pushDeps(std::vector<std::pair<int, int>> &deps) {};
+
+void StatefullBlock::juliaComputeOutputExpression(std::ostream &os, int port) {
+    this->printStateVar(os); 
+    os << "[" << port << "]";
+};
+
+void StatefullBlock::juliaInitState(std::ostream &os) {
+    this->printStateVar(os); 
+    os << " = " << julia_init_state_ << ";" << std::endl; 
+}; 
+ 
 
 std::unique_ptr<Block> parseBlock(json_object* json, int i) {
     const char* block_type  = json_object_get_string(json_object_object_get(json, "blockType"));
@@ -57,11 +77,11 @@ std::unique_ptr<Block> parseBlock(json_object* json, int i) {
     } else if (strcmp(block_type, "Integrator") == 0) {
         return std::make_unique<Integrator>(i);
     } else if (strcmp(block_type, "SecondOrderIntegrator") == 0) {
-        return std::make_unique<Integrator2>(i);
+        return std::make_unique<Integrator2>(i, "todo init");
     } else if (strcmp(block_type, "Trigonometry") == 0) {
         return std::make_unique<Trigonometry>(i);
     } else if (strcmp(block_type, "Gain") == 0) {
-        return std::make_unique<Gain>(i);
+        return std::make_unique<Gain>(i, "todo gain");
     } else if (strcmp(block_type, "Sum") == 0) {
         return std::make_unique<Sum>(i);
     } else if (strcmp(block_type, "Product") == 0) {

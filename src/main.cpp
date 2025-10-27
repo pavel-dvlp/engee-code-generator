@@ -108,7 +108,7 @@ void work(json_object *root) {
         int dest_block_index = blocks_map[line.destBlockId];
         const char* dest_port_type = port_types[line.destPortId];
         Block& dest_block = *blocks[dest_block_index];
-        int dest_port_id = dest_block.addInput(dest_port_type, src_block_index, src_port_id);
+        int dest_port_id = dest_block.addInput(dest_port_type, &src_block, src_port_id);
 
         std::cout << src_block_index << "." << src_port_id;
         if (src_port_type[0]) {
@@ -182,6 +182,8 @@ void work(json_object *root) {
     os << "for .... " << std::endl;
     for (const auto& k: compute_order) {
         blocks[k]->juliaComputeOutput(os);
+    }
+    for (const auto& k: compute_order) {
         blocks[k]->juliaEvoluteState(os);
     }
     os<< "end" << std::endl;
