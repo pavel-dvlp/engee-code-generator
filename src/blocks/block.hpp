@@ -4,16 +4,10 @@
 #include <string>
 #include <utility>
 
-const int BID_MULT = 100;
-
 struct InputPortInfo {
     std::string type;
     int foreignBlockId;
     int foreignPortId;
-
-    int foreignComplexId() const {
-        return foreignBlockId * BID_MULT + foreignPortId;
-    }
 };
 
 class Block {
@@ -32,7 +26,7 @@ public:
     virtual int getOutputId(const char* portType) { return 0; }
     virtual void pushDeps(std::vector<std::pair<int, int>> &deps) {
         for (const auto& input: this->inputs) {
-            deps.emplace_back(this->id() * BID_MULT, input.foreignComplexId());
+            deps.emplace_back(this->id(), input.foreignBlockId);
         }
     };
     virtual void check() {};

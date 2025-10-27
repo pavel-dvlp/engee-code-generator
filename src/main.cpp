@@ -120,6 +120,7 @@ void work(json_object *root) {
     std::vector<std::pair<int, int>> deps;
     for (const auto& b: blocks) {
         b->printInfo();
+        // every block push its own deps, so they are sorted by depended element
         b->pushDeps(deps);
     }
 
@@ -127,6 +128,47 @@ void work(json_object *root) {
     for (const auto& [k, v]: deps) {
         std::cout << k << " <-- " << v << std::endl;
     }
+
+    std::vector<int> compute_order;
+    bool* used_blocks = new bool[blocks.size()];
+    bool flag = true;
+    while (flag) {
+        flag = false;
+        unsigned long i = 0;
+        auto j = deps.begin();
+        while (i < blocks.size()) {
+            if (!used_blocks[i] && (j >= deps.end() || i < (unsigned)j->first)) {
+                used_blocks[i] = true;
+                compute_order.push_back(i);
+                auto j2 = deps.begin();
+                while (j2 < deps.end()) {
+                    if ((unsigned)j2->second == i) {
+                        j2 = deps.erase(j2);
+                    } else {
+                        ++j2;
+                    }
+                }
+                flag = true;
+                break;
+            }
+            i++;
+            while(j < deps.end() && i > (unsigned)j->first) ++j;            
+        }
+    }
+    
+    // check
+    for (unsigned i = 0; i < blocks.size(); i++){
+        if (!used_blocks[i]) {
+            std::cout << "Warning! non-computed block " << i << std::endl;
+        }
+    }
+    delete[] used_blocks;
+
+    std::cout << "compute order:" << std::endl;
+    for (const auto& k: compute_order) {
+        std::cout << k << " ";
+    }
+    std::cout << std::endl;
 }
 
 
