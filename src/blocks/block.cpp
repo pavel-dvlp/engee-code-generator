@@ -20,6 +20,32 @@ int Block::addInput(const char* portType, int foreignBlockId, int foreignPortId)
     return this->inputs.size() - 1;
 }
 
+void Block::juliaEvoluteState(std::ostream &os) { 
+    if (!this->has_state_) return;
+
+    os << "  ";
+    this->printStateVar(os); 
+    os << " = "; 
+    this->juliaEvoluteStateExpression(os);
+    os << ";" << std::endl;
+};
+
+void Block::juliaComputeOutput(std::ostream &os) { 
+    for (int i = 0; i < this->out_count_; i++) {
+        os << "  ";
+        this->printOutVar(os, i); 
+        os << " = "; 
+        this->juliaComputeOutputExpression(os, i);
+        os << ";" << std::endl;
+    }
+};
+
+void Block::pushDeps(std::vector<std::pair<int, int>> &deps) {
+    for (const auto& input: this->inputs) {
+        deps.emplace_back(this->id(), input.foreignBlockId);
+    }
+};
+
 std::unique_ptr<Block> parseBlock(json_object* json, int i) {
     const char* block_type  = json_object_get_string(json_object_object_get(json, "blockType"));
     if (strcmp(block_type, "Clock") == 0) {

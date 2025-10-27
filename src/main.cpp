@@ -169,6 +169,22 @@ void work(json_object *root) {
         std::cout << k << " ";
     }
     std::cout << std::endl;
+
+    // print julia code
+    // init
+    auto &os = std::cout;
+
+    std::cout << std::endl << "  JULIA CODE " << std::endl << std::endl;
+    for (const auto& k: compute_order) {
+        blocks[k]->juliaInitState(os);
+    }
+
+    os << "for .... " << std::endl;
+    for (const auto& k: compute_order) {
+        blocks[k]->juliaComputeOutput(os);
+        blocks[k]->juliaEvoluteState(os);
+    }
+    os<< "end" << std::endl;
 }
 
 
@@ -178,7 +194,7 @@ int main(int argc, char *argv[]){
         return 1;
     }
 
-    const char* zipFileName = argv[1]; // Replace with your ZIP file name
+    const char* zipFileName = argv[1];
     
     char* buffer = readOneFileFromZip(zipFileName, "root.json");
     
