@@ -5,7 +5,14 @@
 #include <vector>
 #include <memory>
 #include "read-zip.hpp"
-#include "blocks/block.hpp"
+#include "blocks/blocks.hpp"
+
+struct LineInfo {
+    const char* srcBlockId;
+    const char* srcPortId;
+    const char* destBlockId;
+    const char* destPortId;
+};
 
 void work(json_object *root) {
     json_object *state = json_object_object_get(root, "state");
@@ -17,40 +24,46 @@ void work(json_object *root) {
 
     enum json_type type;
     std::map<std::string, int> blocks_map;
+    std::map<std::string, const char*> port_types;
     std::vector<std::unique_ptr<Block>> blocks;
+    std::vector<LineInfo> lines;
     
     json_object_object_foreach(state, key, val) {
         type = json_object_get_type(val);
         if (type == json_type_object) {
             const char* engee_type  = json_object_get_string(json_object_object_get(val, "type"));
-            std::cout << "object " << key << " is " << engee_type << std::endl;
+//            std::cout << "object " << key << " is " << engee_type << std::endl;
 
             if (strcmp(engee_type, "block") == 0) {
-                const char* block_type  = json_object_get_string(json_object_object_get(val, "blockType"));
-                std::cout << "    block type is " << block_type << std::endl;
+                //const char* block_type  = json_object_get_string(json_object_object_get(val, "blockType"));
+//                std::cout << "    block type is " << block_type << std::endl;
 
                 json_object *inputs = json_object_object_get(val, "blockInputs");
                 int inputs_length =  json_object_array_length(inputs);
                 if (inputs_length) {
-                    std::cout << "    inputs: ";
+//                    std::cout << "    inputs: ";
                     for (int i = 0; i < inputs_length; i++) {
                         json_object *input = json_object_array_get_idx(inputs, i);
-                        const char* input_port_id = json_object_get_string(json_object_object_get(input, "portID"));
-                        std::cout << input_port_id << " ";
+                        const char* port_id = json_object_get_string(json_object_object_get(input, "portID"));
+                        const char* port_type = json_object_get_string(json_object_object_get(input, "portType"));
+//                        std::cout << port_id << "(" << port_type << ") ";
+                        port_types[port_id] = port_type;
                     }
-                    std::cout << std::endl;
+//                    std::cout << std::endl;
                 }
 
                 json_object *outputs = json_object_object_get(val, "blockOutputs");
                 int outputs_length =  json_object_array_length(outputs);
                 if (outputs_length) {
-                    std::cout << "    outputs: ";
+//                    std::cout << "    outputs: ";
                     for (int i = 0; i < outputs_length; i++) {
                         json_object *output = json_object_array_get_idx(outputs, i);
-                        const char* output_port_id = json_object_get_string(json_object_object_get(output, "portID"));
-                        std::cout << output_port_id << " ";
+                        const char* port_id = json_object_get_string(json_object_object_get(output, "portID"));
+                        const char* port_type = json_object_get_string(json_object_object_get(output, "portType"));
+//                        std::cout << port_id << "(" << port_type << ") ";
+                        port_types[port_id] = port_type;
                     }
-                    std::cout << std::endl;
+//                    std::cout << std::endl;
                 }
                 
                 int i = blocks.size();
@@ -63,18 +76,50 @@ void work(json_object *root) {
             } else if (strcmp(engee_type, "line") == 0) {
                 json_object *source = json_object_object_get(val, "source");               
                 json_object *dest = json_object_object_get(val, "destination");
+                const char* source_block = json_object_get_string(json_object_object_get(source, "block_id"));
+                const char* dest_block = json_object_get_string(json_object_object_get(dest, "block_id"));
                 const char* source_port = json_object_get_string(json_object_object_get(source, "port_id"));
                 const char* dest_port = json_object_get_string(json_object_object_get(dest, "port_id"));
                 
-                std::cout << "    " << source_port << " --> " << dest_port << std::endl;
+                // std::cout << "    " << source_port << " --> " << dest_port << std::endl;
+
+                lines.push_back(LineInfo{source_block, source_port, dest_block, dest_port});
             }
         }
+    }
+
+    std::cout << "lines:" << std::endl;
+    for (const auto& line: lines) {
+        if (!blocks_map.count(line.srcBlockId)) {
+            std::cout << "missing src block " << line.srcBlockId <<", continue" << std::endl;    
+            continue;
+        }
+        if (!blocks_map.count(line.destBlockId)) {
+            std::cout << "missing dest block " << line.destBlockId <<", continue" << std::endl;    
+            continue;
+        }
+
+        int src_block_index = blocks_map[line.srcBlockId];
+        const char* src_port_type = port_types[line.srcPortId];
+        
+        Block& src_block = *blocks[src_block_index];
+        int src_port_id = src_block.getOutputId(src_port_type);
+        
+        int dest_block_index = blocks_map[line.destBlockId];
+        const char* dest_port_type = port_types[line.destPortId];
+        Block& dest_block = *blocks[dest_block_index];
+        int dest_port_id = dest_block.addInput(dest_port_type, src_block_index, src_port_id);
+
+        std::cout << src_block_index << "." << src_port_id;
+        if (src_port_type[0]) {
+            std::cout << "(" << src_port_type << ")";
+        }
+        std::cout << " --> " << dest_block_index << "." << dest_port_id << "(" << dest_port_type << ")" << std::endl;
     }
 
     for (const auto& b: blocks) {
         b->printInfo();
     }
-
 }
 
 

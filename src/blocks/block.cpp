@@ -1,9 +1,23 @@
 #include "block.hpp"
+#include "blocks.hpp"
 #include <iostream>
+#include <iomanip>
 #include <cstring>
+#include <string>
 
 void Block::printInfo() {
-    std::printf("%s(id=%d)\n", this->type(), this->id());
+    std::cout << std::setw(4) << this->id() << " " << this->type() << "( " ;
+    
+    for (const auto& input: this->inputs) {
+        std::cout << "[" << input.type << "] <-- " << input.foreignBlockId << "." << input.foreignPortId << ", ";
+    }
+
+    std::cout <<  " )" << std::endl;
+}
+
+int Block::addInput(const char* portType, int foreignBlockId, int foreignPortId) {
+    this->inputs.push_back(InputPortInfo{std::string(portType), foreignBlockId, foreignPortId});
+    return this->inputs.size() - 1;
 }
 
 std::unique_ptr<Block> parseBlock(json_object* json, int i) {
@@ -16,6 +30,8 @@ std::unique_ptr<Block> parseBlock(json_object* json, int i) {
         return std::make_unique<Terminator>(i);
     } else if (strcmp(block_type, "Integrator") == 0) {
         return std::make_unique<Integrator>(i);
+    } else if (strcmp(block_type, "SecondOrderIntegrator") == 0) {
+        return std::make_unique<Integrator2>(i);
     } else if (strcmp(block_type, "Trigonometry") == 0) {
         return std::make_unique<Trigonometry>(i);
     } else if (strcmp(block_type, "Gain") == 0) {
@@ -28,6 +44,10 @@ std::unique_ptr<Block> parseBlock(json_object* json, int i) {
         return std::make_unique<Mux>(i);
     } else if (strcmp(block_type, "Demux") == 0) {
         return std::make_unique<Demux>(i);
+    } else if (strcmp(block_type, "FromWorkspace") == 0) {
+        return std::make_unique<WorkspaceFrom>(i);
+    } else if (strcmp(block_type, "ToWorkspace") == 0) {
+        return std::make_unique<WorkspaceTo>(i);
     }
     std::printf("Unsupported block %s\n", block_type);
     return std::unique_ptr<Block>(nullptr);
