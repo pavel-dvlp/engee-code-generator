@@ -5,7 +5,8 @@
 Integrator2::Integrator2(int id) : Block(id, "Integrator2") {}
 void Integrator2::check(void) {}
 
-int Integrator2::getOutputId(const char* portType) {
+int Integrator2::getOutputId(const char* portType) 
+{
     if (strcmp(portType, "x")) {
         return 0;
     } else if (strcmp(portType, "dx")) {
@@ -15,5 +16,3 @@ int Integrator2::getOutputId(const char* portType) {
         return 0;
     }
 }
-
-

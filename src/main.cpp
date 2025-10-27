@@ -117,8 +117,15 @@ void work(json_object *root) {
         std::cout << " --> " << dest_block_index << "." << dest_port_id << "(" << dest_port_type << ")" << std::endl;
     }
 
+    std::vector<std::pair<int, int>> deps;
     for (const auto& b: blocks) {
         b->printInfo();
+        b->pushDeps(deps);
+    }
+
+    std::cout << "graph:" << std::endl;
+    for (const auto& [k, v]: deps) {
+        std::cout << k << " <-- " << v << std::endl;
     }
 }
 

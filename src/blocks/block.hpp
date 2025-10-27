@@ -2,11 +2,18 @@
 #include <memory>
 #include <vector>
 #include <string>
+#include <utility>
+
+const int BID_MULT = 100;
 
 struct InputPortInfo {
     std::string type;
     int foreignBlockId;
     int foreignPortId;
+
+    int foreignComplexId() const {
+        return foreignBlockId * BID_MULT + foreignPortId;
+    }
 };
 
 class Block {
@@ -23,6 +30,11 @@ public:
     void printInfo();
     int addInput(const char* portType, int foreignBlockId, int foreignPortId);
     virtual int getOutputId(const char* portType) { return 0; }
+    virtual void pushDeps(std::vector<std::pair<int, int>> &deps) {
+        for (const auto& input: this->inputs) {
+            deps.emplace_back(this->id() * BID_MULT, input.foreignComplexId());
+        }
+    };
     virtual void check() {};
 };
 
@@ -67,7 +79,7 @@ class Integrator: public Block
 public:
     Integrator(int id);
     void check() override;
-    
+    virtual void pushDeps(std::vector<std::pair<int, int>> &deps) override {}
 };
 
 class Integrator2: public Block 
@@ -76,6 +88,7 @@ public:
     Integrator2(int id);
     void check() override;
     virtual int getOutputId(const char* portType) override;
+    virtual void pushDeps(std::vector<std::pair<int, int>> &deps) override {}
 };
 
 class Trigonometry: public Block 
@@ -91,7 +104,6 @@ class Gain: public Block
 public:
     Gain(int id);
     void check() override;
-    
 };
 
 class Sum: public Block 
