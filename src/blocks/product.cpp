@@ -1,7 +1,0 @@
-#include "block.hpp"
-#include <iostream>
-
-Product::Product(int id) : Block(id, "Product") {}
-void Product::check(void) {}
-
-

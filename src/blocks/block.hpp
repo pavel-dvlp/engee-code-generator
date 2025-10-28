@@ -46,12 +46,27 @@ public:
 
 class StatefullBlock: public Block {
 protected:
-    const char* julia_init_state_;
+    std::string julia_init_state_;
 public:
-    StatefullBlock(int id, const char* type, const char* julia_init_state);
+    StatefullBlock(int id, const char* type, std::string julia_init_state);
     virtual void pushDeps(std::vector<std::pair<int, int>> &deps) override;
-    virtual void juliaComputeOutputExpression(std::ostream &os, int port) override;
     virtual void juliaInitState(std::ostream &os) override; 
+};
+
+class Source: public Block {
+protected:
+    std::string julia_expr_;
+public:
+    Source(int id, const char* type, std::string julia_expr_);
+    virtual void juliaComputeOutputExpression(std::ostream &os, int port) override;
+};
+
+class JuliaFunction: public Block {
+protected:
+    std::string function_;
+public:
+    JuliaFunction(int id, const char* type, std::string function_);
+    virtual void juliaComputeOutputExpression(std::ostream &os, int port) override;
 };
 
 class WorkspaceTo: public Block 
@@ -66,42 +81,21 @@ struct WorkspaceFrom: public Block
     virtual void juliaComputeOutputExpression(std::ostream &os, int port) override;
 };
 
-struct Clock: public Block 
-{
-    Clock(int id) : Block(id, "Clock") { out_count_ = 1; };
-    virtual void juliaComputeOutputExpression(std::ostream &os, int port) override { os << "t"; }
-};
-
-class Constant: public Block 
+class Integrator: public StatefullBlock 
 {
 public:
-    Constant(int id);
-    void check() override;
-    
-};
-
-class Terminator: public Block 
-{
-public:
-    Terminator(int id);
-    void check() override;
-    
-};
-
-class Integrator: public Block 
-{
-public:
-    Integrator(int id);
-    void check() override;
-    virtual void pushDeps(std::vector<std::pair<int, int>> &deps) override {}
+    Integrator(int id, std::string state0);
+    virtual void juliaEvoluteStateExpression(std::ostream &os) override;
+    virtual void juliaComputeOutputExpression(std::ostream &os, int port) override;
 };
 
 class Integrator2: public StatefullBlock 
 {
 public:
-    Integrator2(int id, const char* state0);
+    Integrator2(int id, std::string state0);
     virtual int getOutputId(const char* portType) override;
     virtual void juliaEvoluteStateExpression(std::ostream &os) override;
+    virtual void juliaComputeOutputExpression(std::ostream &os, int port) override;
 };
 
 class Trigonometry: public Block 
@@ -121,33 +115,31 @@ public:
     virtual void juliaComputeOutputExpression(std::ostream &os, int port) override;
 };
 
-class Sum: public Block 
+struct Sum: public Block 
 {
-public:
     Sum(int id);
     virtual void juliaComputeOutputExpression(std::ostream &os, int port) override;
 };
 
-class Product: public Block 
+struct Product: public Block 
 {
-public:
     Product(int id);
-    void check() override;
-    
+    virtual void juliaComputeOutputExpression(std::ostream &os, int port) override;    
 };
 
 class Mux: public Block 
 {
+    int count_;
 public:
-    Mux(int id);
-    void check() override;
-    
+    Mux(int id, int count);
+    virtual void juliaComputeOutputExpression(std::ostream &os, int port) override;
 };
 
 class Demux: public Block 
 {
+    int count_;
 public:
-    Demux(int id);
-    void check() override;
-    
+    Demux(int id, int count);
+    virtual int getOutputId(const char* portType) override;
+    virtual void juliaComputeOutputExpression(std::ostream &os, int port) override;
 };

@@ -175,14 +175,25 @@ void work(json_object *root) {
     auto &os = std::cout;
 
     std::cout << std::endl << "  JULIA CODE " << std::endl << std::endl;
+    os << "#! julia" << std::endl << std::endl;
+    os << "t_max = 10.0;" << std::endl;
+    os << "t_step = 0.01;" << std::endl;
+    os << "steps = round(t_max / t_step);" << std::endl << std::endl;
+
+    os << "# Init states" << std::endl;
+
     for (const auto& k: compute_order) {
         blocks[k]->juliaInitState(os);
     }
 
-    os << "for .... " << std::endl;
+    os << std::endl << "# Main loop" << std::endl << std::endl;
+
+    os << "for step in 0:steps" << std::endl;
+    os << "  t = t_step * step;" << std::endl << std::endl;
     for (const auto& k: compute_order) {
         blocks[k]->juliaComputeOutput(os);
     }
+    os << std::endl;
     for (const auto& k: compute_order) {
         blocks[k]->juliaEvoluteState(os);
     }
