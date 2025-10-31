@@ -28,7 +28,7 @@ void Integrator::juliaComputeOutputExpression(std::ostream &os, int port) {
 
 void Integrator2::juliaComputeOutputExpression(std::ostream &os, int port) {
     this->printStateVar(os); 
-    os << "[" << port << "]";
+    os << "[" << (port + 1) << "]";
 };
 
 int Integrator2::getOutputId(const char* portType) 
@@ -46,9 +46,9 @@ int Integrator2::getOutputId(const char* portType)
 void Integrator2::juliaEvoluteStateExpression(std::ostream &os)
 {
     this->printStateVar(os);
-    os << " + t_step * [ ";
+    os << " .+ t_step * vcat( ";
     this->printStateVar(os);
     os << "[1], ";
     this->inputs[0].print(os);
-    os << "]";
+    os << ")";
 }

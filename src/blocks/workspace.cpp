@@ -3,7 +3,7 @@
 
 WorkspaceTo::WorkspaceTo(int id) : Block(id, "WorkspaceTo") {}
 void WorkspaceTo::juliaComputeOutput(std::ostream &os) {
-    os << "  output = ";
+    os << "    output = ";
     this->inputs[0].print(os);
     os << ";" << std::endl;
 }

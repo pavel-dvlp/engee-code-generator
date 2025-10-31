@@ -28,7 +28,7 @@ int Block::addInput(const char* portType, Block* foreignBlock, int foreignPortId
 void Block::juliaEvoluteState(std::ostream &os) { 
     if (!this->has_state_) return;
 
-    os << "  ";
+    os << "    ";
     this->printStateVar(os); 
     os << " = "; 
     this->juliaEvoluteStateExpression(os);
@@ -37,7 +37,7 @@ void Block::juliaEvoluteState(std::ostream &os) {
 
 void Block::juliaComputeOutput(std::ostream &os) { 
     for (int i = 0; i < this->out_count_; i++) {
-        os << "  ";
+        os << "    ";
         this->printOutVar(os, i); 
         os << " = "; 
         this->juliaComputeOutputExpression(os, i);
@@ -57,6 +57,7 @@ StatefullBlock::StatefullBlock(int id, const char* type, std::string julia_init_
 void StatefullBlock::pushDeps(std::vector<std::pair<int, int>> &deps) {};
 
 void StatefullBlock::juliaInitState(std::ostream &os) {
+    os << "  ";
     this->printStateVar(os); 
     os << " = " << julia_init_state_ << ";" << std::endl; 
 }; 
