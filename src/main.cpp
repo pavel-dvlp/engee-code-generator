@@ -1,4 +1,5 @@
 #include <iostream>
+#include <fstream>
 #include <json-c/json.h>
 #include <cstring>
 #include <map>
@@ -16,7 +17,7 @@ struct LineInfo {
     const char* destPortId;
 };
 
-void work(json_object *root) {
+void work(json_object *root, std::ostream &os) {
     json_object *state = json_object_object_get(root, "state");
 
     if (!state) {
@@ -118,7 +119,7 @@ void work(json_object *root) {
         }
         std::cout << " --> " << dest_block_index << "." << dest_port_id << "(" << dest_port_type << ")" << std::endl;
     }
-
+ 
     std::vector<std::pair<int, int>> deps;
     for (const auto& b: blocks) {
         b->printInfo();
@@ -173,9 +174,6 @@ void work(json_object *root) {
     std::cout << std::endl;
 
     // print julia code
-    // init
-    auto &os = std::cout;
-
     std::cout << std::endl << "  JULIA CODE " << std::endl << std::endl;
 
     Model model = Model(blocks, compute_order);
@@ -185,13 +183,37 @@ void work(json_object *root) {
 
 int main(int argc, char *argv[]){
     if (argc <= 1) {
-        std::cout << "provide file name" << std::endl;
+        std::cerr << "provide file name" << std::endl;
         return 1;
     }
 
-    const char* zipFileName = argv[1];
-    
-    char* buffer = readOneFileFromZip(zipFileName, "root.json");
+    int arg_type = 0;
+    const char* output_file_name = "-";
+    const char* input_file_name = nullptr;
+    for (int i = 1; i < argc; i++) {
+        const char* arg = argv[i];
+        if (arg_type) {
+            if (arg_type == 1) {
+                output_file_name = arg;
+            }
+            arg_type = 0;
+        } else if (arg[0] == '-') {
+            if (!strcmp(arg, "-o")) {
+                arg_type = 1;
+            } else {
+                std::cerr << "unrecognized arg " << arg << std::endl;
+                return 1;
+            }
+        } else {
+            if (input_file_name) {
+                std::cerr << "two input files" << arg << " " << input_file_name << std::endl;
+            } else {
+                input_file_name = arg;
+            }
+        }
+    }
+
+    char* buffer = readOneFileFromZip(input_file_name, "root.json");
     
     if (!buffer) {
         std::cout << "Unzip error" << std::endl;
@@ -201,8 +223,16 @@ int main(int argc, char *argv[]){
     json_object *root = json_tokener_parse(buffer);
     delete[] buffer;
 
-    work(root);
+    std::ostream &os = std::cout;
+    std::fstream out_file;
+    std::ostream *pos = &os;
+    if (output_file_name[0] != '-') {
+        out_file.open(output_file_name, std::fstream::out);
+        pos = &out_file;
+    }
 
+    work(root, *pos);
+    
     json_object_put(root);
     return 0;
 }
