@@ -73,6 +73,7 @@ class WorkspaceTo: public Block
 {
 public:
     WorkspaceTo(int id);  
+    virtual void juliaComputeOutput(std::ostream &os) override;
 };
 
 struct WorkspaceFrom: public Block 
