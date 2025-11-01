@@ -14,8 +14,9 @@ void Sum::juliaComputeOutputExpression(std::ostream &os, int port)
 
 void Product::juliaComputeOutputExpression(std::ostream &os, int port)
 {
+    os << "1.0";
     for (auto &input : this->inputs) {
-        os << "1.0 " << input.type << " ";
+        os << " ." << input.type << " ";
         input.print(os);
     }
 }

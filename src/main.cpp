@@ -133,7 +133,7 @@ void work(json_object *root, std::ostream &os) {
     }
 
     std::vector<int> compute_order;
-    bool* used_blocks = new bool[blocks.size()];
+    bool* used_blocks = new bool[blocks.size()]();
     bool flag = true;
     while (flag) {
         flag = false;

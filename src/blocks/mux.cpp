@@ -12,7 +12,7 @@ void Mux::juliaComputeOutputExpression(std::ostream &os, int port) {
         signals[ind - 1] = &input;
     }
 
-    os << "[";
+    os << "vcat(";
     for (int i = 0; i < count_; i++) {
         if (signals[i]) {
             signals[i]->print(os);
@@ -23,12 +23,12 @@ void Mux::juliaComputeOutputExpression(std::ostream &os, int port) {
             os << ", ";
         }
     }
-    os << "]";
+    os << ")";
 };
 
 void Demux::juliaComputeOutputExpression(std::ostream &os, int port) {
     this->inputs[0].print(os);
-    os << "[" << port << "]";
+    os << "[" << (port + 1) << "]";
 };
 
 int Demux::getOutputId(const char* portType) {

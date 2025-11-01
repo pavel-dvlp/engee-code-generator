@@ -1,3 +1,4 @@
+INSTALL_PATH?=/usr/local/bin
 CC=g++
 CFLAGS=-c -Wall
 LDFLAGS=-lzip -ljson-c
@@ -7,10 +8,10 @@ SOURCE_DIRS := $(shell find ./src -type d)
 OBJECTS := $(patsubst ./src/%.cpp,./$(BUILD_DIR)/%.o,$(SOURCES))
 OBJECT_DIRS := $(patsubst ./src/%,./$(BUILD_DIR)/%,$(SOURCE_DIRS))
 
-ifdef RELEASE
-	CFLAGS += -O2
-else 
+ifdef DEBUG
 	CFLAGS += -g
+else 
+	CFLAGS += -O2
 endif
 
 build/dev-bin: $(OBJECTS)
@@ -24,3 +25,6 @@ $(BUILD_DIR):
 
 clean:
 	rm -rf $(BUILD_DIR)
+
+install: build/dev-bin
+	cp -f build/dev-bin $(INSTALL_PATH)/engeecodegen
