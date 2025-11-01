@@ -201,7 +201,7 @@ int main(int argc, char *argv[]){
             if (!strcmp(arg, "-o")) {
                 arg_type = 1;
             } else if (!strcmp(arg, "--version")) {
-                std::cout << "version 0.1 Engee Code Generator"
+                std::cout << "version 0.1 Engee Code Generator" << std::endl;
                 return 0;
             }   
             else {
