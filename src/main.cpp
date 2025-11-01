@@ -200,7 +200,11 @@ int main(int argc, char *argv[]){
         } else if (arg[0] == '-') {
             if (!strcmp(arg, "-o")) {
                 arg_type = 1;
-            } else {
+            } else if (!strcmp(arg, "--version")) {
+                std::cout << "version 0.1 Engee Code Generator"
+                return 0;
+            }   
+            else {
                 std::cerr << "unrecognized arg " << arg << std::endl;
                 return 1;
             }
