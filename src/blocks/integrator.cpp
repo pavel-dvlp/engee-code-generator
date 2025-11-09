@@ -17,7 +17,7 @@ void Integrator::juliaEvoluteStateExpression(std::ostream &os)
 {
     this->printStateVar(os);
     if (this->inputs.size()) {
-        os << " + t_step * ";
+        os << " .+ t_step .* ";
         this->inputs[0].print(os);
     } 
 }
