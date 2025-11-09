@@ -1,8 +1,15 @@
 #include "generator.hpp"
+#include <ctime>
 
 void generate_julia_code(std::ostream &os, Model &model) 
 {
-    os << "#!/usr/bin/env julia" << std::endl << std::endl;
+    time_t now = time(0);
+    // Convert the time_t object to a human-readable string
+    char* date_time = ctime(&now);
+
+    os << "#!/usr/bin/env julia" << std::endl;
+    os << "#" << std::endl;
+    os << "# Generated at " << date_time << std::endl << std::endl;
 
     os << "using DelimitedFiles" << std::endl << std::endl;
     

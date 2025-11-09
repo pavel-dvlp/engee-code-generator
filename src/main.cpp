@@ -9,6 +9,7 @@
 #include "model.hpp"
 #include "generator.hpp"
 #include "blocks/blocks.hpp"
+#include "compose-stream.hpp"
 
 struct LineInfo {
     const char* srcBlockId;
@@ -17,11 +18,11 @@ struct LineInfo {
     const char* destPortId;
 };
 
-void work(json_object *root, std::ostream &os) {
+void work(json_object *root, std::ostream &os, bool verbose) {
     json_object *state = json_object_object_get(root, "state");
 
     if (!state) {
-        std::cout << "state object not found in json" << std::endl;
+        std::cerr << "state object not found in json" << std::endl;
         return;
     }
 
@@ -35,38 +36,38 @@ void work(json_object *root, std::ostream &os) {
         type = json_object_get_type(val);
         if (type == json_type_object) {
             const char* engee_type  = json_object_get_string(json_object_object_get(val, "type"));
-//            std::cout << "object " << key << " is " << engee_type << std::endl;
+//            std::cerr << "object " << key << " is " << engee_type << std::endl;
 
             if (strcmp(engee_type, "block") == 0) {
                 //const char* block_type  = json_object_get_string(json_object_object_get(val, "blockType"));
-//                std::cout << "    block type is " << block_type << std::endl;
+//                std::cerr << "    block type is " << block_type << std::endl;
 
                 json_object *inputs = json_object_object_get(val, "blockInputs");
                 int inputs_length =  json_object_array_length(inputs);
                 if (inputs_length) {
-//                    std::cout << "    inputs: ";
+//                    std::cerr << "    inputs: ";
                     for (int i = 0; i < inputs_length; i++) {
                         json_object *input = json_object_array_get_idx(inputs, i);
                         const char* port_id = json_object_get_string(json_object_object_get(input, "portID"));
                         const char* port_type = json_object_get_string(json_object_object_get(input, "portType"));
-//                        std::cout << port_id << "(" << port_type << ") ";
+//                        std::cerr << port_id << "(" << port_type << ") ";
                         port_types[port_id] = port_type;
                     }
-//                    std::cout << std::endl;
+//                    std::cerr << std::endl;
                 }
 
                 json_object *outputs = json_object_object_get(val, "blockOutputs");
                 int outputs_length =  json_object_array_length(outputs);
                 if (outputs_length) {
-//                    std::cout << "    outputs: ";
+//                    std::cerr << "    outputs: ";
                     for (int i = 0; i < outputs_length; i++) {
                         json_object *output = json_object_array_get_idx(outputs, i);
                         const char* port_id = json_object_get_string(json_object_object_get(output, "portID"));
                         const char* port_type = json_object_get_string(json_object_object_get(output, "portType"));
-//                        std::cout << port_id << "(" << port_type << ") ";
+//                        std::cerr << port_id << "(" << port_type << ") ";
                         port_types[port_id] = port_type;
                     }
-//                    std::cout << std::endl;
+//                    std::cerr << std::endl;
                 }
                 
                 int i = blocks.size();
@@ -84,21 +85,21 @@ void work(json_object *root, std::ostream &os) {
                 const char* source_port = json_object_get_string(json_object_object_get(source, "port_id"));
                 const char* dest_port = json_object_get_string(json_object_object_get(dest, "port_id"));
                 
-                // std::cout << "    " << source_port << " --> " << dest_port << std::endl;
+                // std::cerr << "    " << source_port << " --> " << dest_port << std::endl;
 
                 lines.push_back(LineInfo{source_block, source_port, dest_block, dest_port});
             }
         }
     }
 
-    std::cout << "lines:" << std::endl;
+    if (verbose) std::cerr << "lines:" << std::endl;
     for (const auto& line: lines) {
         if (!blocks_map.count(line.srcBlockId)) {
-            std::cout << "missing src block " << line.srcBlockId <<", continue" << std::endl;    
+            std::cerr << "missing src block " << line.srcBlockId <<", continue" << std::endl;    
             continue;
         }
         if (!blocks_map.count(line.destBlockId)) {
-            std::cout << "missing dest block " << line.destBlockId <<", continue" << std::endl;    
+            std::cerr << "missing dest block " << line.destBlockId <<", continue" << std::endl;    
             continue;
         }
 
@@ -113,23 +114,27 @@ void work(json_object *root, std::ostream &os) {
         Block& dest_block = *blocks[dest_block_index];
         int dest_port_id = dest_block.addInput(dest_port_type, &src_block, src_port_id);
 
-        std::cout << src_block_index << "." << src_port_id;
-        if (src_port_type[0]) {
-            std::cout << "(" << src_port_type << ")";
+        if (verbose) {
+            std::cerr << src_block_index << "." << src_port_id;
+            if (src_port_type[0]) {
+                std::cerr << "(" << src_port_type << ")";
+            }
+            std::cerr << " --> " << dest_block_index << "." << dest_port_id << "(" << dest_port_type << ")" << std::endl;
         }
-        std::cout << " --> " << dest_block_index << "." << dest_port_id << "(" << dest_port_type << ")" << std::endl;
     }
  
     std::vector<std::pair<int, int>> deps;
     for (const auto& b: blocks) {
-        b->printInfo();
+        if (verbose) b->printInfo();
         // every block push its own deps, so they are sorted by depended element
         b->pushDeps(deps);
     }
 
-    std::cout << "graph:" << std::endl;
-    for (const auto& [k, v]: deps) {
-        std::cout << k << " <-- " << v << std::endl;
+    if (verbose) {
+        std::cerr << "graph:" << std::endl;
+        for (const auto& [k, v]: deps) {
+            std::cerr << k << " <-- " << v << std::endl;
+        }
     }
 
     std::vector<int> compute_order;
@@ -162,19 +167,21 @@ void work(json_object *root, std::ostream &os) {
     // check
     for (unsigned i = 0; i < blocks.size(); i++){
         if (!used_blocks[i]) {
-            std::cout << "Warning! non-computed block " << i << std::endl;
+            std::cerr << "Warning! non-computed block " << i << std::endl;
         }
     }
     delete[] used_blocks;
 
-    std::cout << "compute order:" << std::endl;
-    for (const auto& k: compute_order) {
-        std::cout << k << " ";
+    if (verbose) {
+        std::cerr << "compute order:" << std::endl;
+        for (const auto& k: compute_order) {
+            std::cerr << k << " ";
+        }
+        std::cerr << std::endl;
     }
-    std::cout << std::endl;
 
     // print julia code
-    std::cout << std::endl << "  JULIA CODE " << std::endl << std::endl;
+    std::cerr << std::endl << " DONE " << std::endl << std::endl;
 
     Model model = Model(blocks, compute_order);
     generate_julia_code(os, model);
@@ -201,7 +208,7 @@ int main(int argc, char *argv[]){
             if (!strcmp(arg, "-o")) {
                 arg_type = 1;
             } else if (!strcmp(arg, "--version")) {
-                std::cout << "version 0.1 Engee Code Generator" << std::endl;
+                std::cerr << "version 0.1 Engee Code Generator" << std::endl;
                 return 0;
             }   
             else {
@@ -220,7 +227,7 @@ int main(int argc, char *argv[]){
     char* buffer = readOneFileFromZip(input_file_name, "root.json");
     
     if (!buffer) {
-        std::cout << "Unzip error" << std::endl;
+        std::cerr << "Unzip error" << std::endl;
         return 1;
     }
 
@@ -229,13 +236,16 @@ int main(int argc, char *argv[]){
 
     std::ostream &os = std::cout;
     std::fstream out_file;
+    ComposeStream compose_stream;
     std::ostream *pos = &os;
     if (output_file_name[0] != '-') {
         out_file.open(output_file_name, std::fstream::out);
-        pos = &out_file;
+        compose_stream.linkStream(out_file);
+        compose_stream.linkStream(std::cout);
+        pos = &compose_stream;
     }
 
-    work(root, *pos);
+    work(root, *pos, false);
     
     json_object_put(root);
     return 0;
