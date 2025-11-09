@@ -9,6 +9,9 @@ function common_config()
   echo 'long_name="Engee Code Generetor"'
   echo 'src_sfx=".engee"'
   echo 'arch="linux-shared"'
+  echo 'insecure'
+  echo 'disable_security'
+  echo 'bianry'
 }
 #
 # Функция, генерирующая содержимое конфигурационного файла в случае ошибки
@@ -70,6 +73,7 @@ then
   # Генерируем содержимое конфигурационного файла
   echo 'version="'"${version}"'"'
   echo 'arg="'"${arg}"'"'
+  echo 'ENGEECODEGENPATH="'"${ENGEECODEGENPATH}"'"'
   common_config
   # Дополнительный вывод об успешности конфигурации
   [ "${verbose}" = 1 ] && echo "yes, ${version}" >&2
@@ -114,7 +118,7 @@ fi
 "${ENGEECODEGENPATH}" --version 2>/dev/null >/dev/null || exit 1
 #
 # Если требуется полный вывод (опция -f), начинаем печать
-[ x"$1" = x-f ] && echo -n "GNU Foo Interpreter "
+[ x"$1" = x-f ] && echo -n "Engee Code Generator "
 #
 # Извлекаем из вывода номер версии ЯП
 # См. комментарий выше
