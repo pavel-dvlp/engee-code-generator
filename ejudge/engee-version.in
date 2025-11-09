@@ -9,9 +9,7 @@ function common_config()
   echo 'long_name="Engee Code Generetor"'
   echo 'src_sfx=".engee"'
   echo 'arch="linux-shared"'
-  echo 'insecure'
-  echo 'disable_security'
-  echo 'bianry'
+  echo 'insecure=1'
 }
 #
 # Функция, генерирующая содержимое конфигурационного файла в случае ошибки
@@ -73,8 +71,8 @@ then
   # Генерируем содержимое конфигурационного файла
   echo 'version="'"${version}"'"'
   echo 'arg="'"${arg}"'"'
-  echo 'ENGEECODEGENPATH="'"${ENGEECODEGENPATH}"'"'
   common_config
+  echo 'ENGEECODEGENPATH="'"${ENGEECODEGENPATH}"'"'
   # Дополнительный вывод об успешности конфигурации
   [ "${verbose}" = 1 ] && echo "yes, ${version}" >&2
   exit 0
